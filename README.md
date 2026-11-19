@@ -64,6 +64,14 @@ python simulator.py benchmarks/bonus_write_back.txt
 
 ```text
 cd report
-pdflatex report.tex
-pdflatex report.tex
+latexmk -pdf -interaction=nonstopmode report.tex
 ```
+
+If `latexmk` is unavailable, use MiKTeX or TeX Live directly:
+
+```text
+pdflatex -interaction=nonstopmode report.tex
+pdflatex -interaction=nonstopmode report.tex
+```
+
+Run both passes so the table of contents and cross-references are resolved.
