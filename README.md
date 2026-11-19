@@ -49,6 +49,17 @@ For the bonus write-update/write-back protocol, this implementation uses `VALID`
 python -m unittest discover -s tests -v
 ```
 
+The supplied benchmark fixtures are in `benchmarks/`:
+
+```text
+python simulator.py benchmarks/test_case1_write_through.txt
+python simulator.py benchmarks/test_case1_ownership.txt
+python simulator.py benchmarks/test_case1_write_once.txt
+python simulator.py benchmarks/test_case2.txt
+python simulator.py benchmarks/bonus_partial_write_through.txt
+python simulator.py benchmarks/bonus_write_back.txt
+```
+
 ## LaTeX Report
 
 ```text

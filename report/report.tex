@@ -165,6 +165,23 @@ Final metrics: 1 read hit, 3 read misses, 2 write hits, 1 write miss,
 Initial memory is X=10 and Z=80. The operation stream is P1/P2/P3 reading X,
 P1 writing X=35, P1 reading Z, P2 reading X, P3 writing X=15, and P1 writing Z=81.
 
+\subsection{Operation trace}
+\begin{tabular}{c l c c c c c c c}
+\toprule
+Step & Event & Mem X & Mem Z & P1 X & P2 X & P3 X & P1 Z \\
+\midrule
+0 & Initial & 10 & 80 & & & & \\
+1 & P1 Read-Miss & 10 & 80 & 10/RO & & & \\
+2 & P2 Read-Miss & 10 & 80 & 10/RO & 10/RO & & \\
+3 & P3 Read-Miss & 10 & 80 & 10/RO & 10/RO & 10/RO & \\
+4 & P1 W-Hit & 10 & 80 & 35/RW & 10/INV & 10/INV & \\
+5 & P1 Read-Miss Z & 10 & 80 & 35/RW & 10/INV & 10/INV & 80/RO \\
+6 & P2 Read-Miss X & 35 & 80 & 35/RO & 35/RO & 10/INV & 80/RO \\
+7 & P3 W-Miss X & 35 & 80 & 35/INV & 35/INV & 15/RW & 80/RO \\
+8 & P1 W-Hit Z & 35 & 80 & 35/INV & 35/INV & 15/RW & 81/RW \\
+\bottomrule
+\end{tabular}
+
 \subsection{Ownership final state}
 \begin{tabular}{l c c}
 \toprule
