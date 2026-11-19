@@ -1,0 +1,204 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{listings}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  backgroundcolor=\color{gray!8}
+}
+\title{Bus-Based Snooping Cache Coherence Simulator}
+\author{CSE 421 High-Performance Computing}
+\date{\today}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+\section{Overview}
+This report describes a Python event-driven simulator for one to three processors,
+one to three variables, and a shared snooping bus. The implementation supports
+write-invalidate/write-through, write-invalidate/write-back ownership,
+Goodman's write-once protocol, and two optional write-update variants.
+
+\section{System Model}
+The simulator separates concerns among \texttt{Cache}, \texttt{CacheBlock},
+\texttt{MainMemory}, \texttt{SharedBus}, and \texttt{CoherenceSimulator}.
+An operation produces a trace snapshot containing global memory and all cache
+blocks. Invalid copies remain in the trace as \texttt{INV} entries with their
+last known values.
+
+\section{Protocol Definitions}
+\subsection{Write-Invalidate Write-Through}
+Valid copies use \texttt{VALID}. Writes update memory immediately and broadcast
+an invalidation to every remote cache. Replacements do not write back.
+
+\subsubsection*{States and transitions}
+\begin{tabular}{ll}
+\toprule
+Operation & Result \\
+\midrule
+Read hit & \texttt{VALID}, local value \\
+Read miss & Fetch memory, enter \texttt{VALID} \\
+Write hit/miss & Update memory, enter \texttt{VALID}, broadcast invalidation \\
+Replacement & Remove block; no write-back \\
+\bottomrule
+\end{tabular}
+
+\subsection{Write-Invalidate Write-Back Ownership}
+\texttt{RO} denotes shared read-only copies and \texttt{RW} denotes the exclusive
+owner. A read miss from an \texttt{RW} owner flushes the owner value to memory
+and changes both copies to \texttt{RO}. An \texttt{RW} replacement writes back.
+
+\subsection{Goodman's Write-Once}
+\texttt{VALID} is memory-consistent, \texttt{RES} follows the first write,
+\texttt{DIRTY} follows subsequent writes, and \texttt{INV} is stale.
+The first write writes through and invalidates peers. Subsequent writes remain
+local and dirty. A dirty read-miss owner supplies data and writes memory back.
+
+\subsection{Bonus: Write-Update Protocols}
+\paragraph{Partial write-through.}
+Valid copies remain valid and receive broadcast value updates. Memory is updated
+on every write. This variant does not invalidate peers.
+\paragraph{Write-back.}
+The implementation uses \texttt{VALID}, \texttt{DIRTY}, and \texttt{INV}.
+A cache write broadcast updates peer valid copies and makes the writer dirty.
+A dirty cache flushes memory when replaced or when it services a read miss.
+
+\section{Input and Execution}
+\begin{lstlisting}
+PROTOCOL: WRITE_INVALIDATE_WRITE_BACK
+MEMORY: X=5
+PROCESSORS: P, Q
+P: Read (X)
+Q: Read (X)
+Q: Write (X, 10)
+P: Replace (X)
+\end{lstlisting}
+
+The command for a file is:
+\begin{lstlisting}
+python simulator.py benchmarks/test_case1_ownership.txt
+\end{lstlisting}
+Without a filename, configuration is read from standard input:
+\begin{lstlisting}
+python simulator.py < benchmarks/test_case1_ownership.txt
+\end{lstlisting}
+
+\section{Verification Test Case 1}
+\subsection{Benchmark operation stream}
+\begin{enumerate}
+\item P reads X
+\item Q reads X
+\item Q updates X=10
+\item Q reads X
+\item Q updates X=15
+\item P updates X=20
+\item Q reads X
+\end{enumerate}
+Initial memory is X=5.
+
+\subsection{Write-Invalidate Write-Through}
+\begin{tabular}{c l c c c c c}
+\toprule
+Step & Event & Mem X & P Val & P State & Q Val & Q State \\
+\midrule
+0 & Initial & 5 & & & & \\
+1 & P Read-Miss & 5 & 5 & VALID & & \\
+2 & Q Read-Miss & 5 & 5 & VALID & 5 & VALID \\
+3 & Q W-Hit & 10 & 5 & INV & 10 & VALID \\
+4 & Q Read-Hit & 10 & 5 & INV & 10 & VALID \\
+5 & Q W-Hit & 15 & 5 & INV & 15 & VALID \\
+6 & P W-Miss & 20 & 20 & VALID & 15 & INV \\
+7 & Q Read-Miss & 20 & 20 & VALID & 20 & VALID \\
+\bottomrule
+\end{tabular}
+
+Final metrics: 1 read hit, 3 read misses, 2 write hits, 1 write miss,
+3 invalidations, 0 write-backs.
+
+\subsection{Write-Invalidate Write-Back Ownership}
+\begin{tabular}{c l c c c c c}
+\toprule
+Step & Event & Mem X & P Val & P State & Q Val & Q State \\
+\midrule
+0 & Initial & 5 & & & & \\
+1 & P Read-Miss & 5 & 5 & RO & & \\
+2 & Q Read-Miss & 5 & 5 & RO & 5 & RO \\
+3 & Q W-Hit & 5 & 5 & INV & 10 & RW \\
+4 & Q Read-Hit & 5 & 5 & INV & 10 & RW \\
+5 & Q W-Hit & 5 & 5 & INV & 15 & RW \\
+6 & P W-Miss & 15 & 20 & RW & 15 & INV \\
+7 & Q Read-Miss & 20 & 20 & RO & 20 & RO \\
+\bottomrule
+\end{tabular}
+
+Final metrics: 1 read hit, 3 read misses, 2 write hits, 1 write miss,
+2 invalidations, 2 write-backs.
+
+\subsection{Goodman's Write-Once}
+\begin{tabular}{c l c c c c c}
+\toprule
+Step & Event & Mem X & P Val & P State & Q Val & Q State \\
+\midrule
+0 & Initial & 5 & & & & \\
+1 & P Read-Miss & 5 & 5 & VALID & & \\
+2 & Q Read-Miss & 5 & 5 & VALID & 5 & VALID \\
+3 & Q W-Hit & 10 & 5 & INV & 10 & RES \\
+4 & Q Read-Hit & 10 & 5 & INV & 10 & RES \\
+5 & Q W-Hit & 10 & 5 & INV & 15 & DIRTY \\
+6 & P W-Miss & 20 & 20 & RES & 15 & INV \\
+7 & Q Read-Miss & 20 & 20 & VALID & 20 & VALID \\
+\bottomrule
+\end{tabular}
+
+Final metrics: 1 read hit, 3 read misses, 2 write hits, 1 write miss,
+2 invalidations, 0 write-backs.
+
+\section{Verification Test Case 2}
+Initial memory is X=10 and Z=80. The operation stream is P1/P2/P3 reading X,
+P1 writing X=35, P1 reading Z, P2 reading X, P3 writing X=15, and P1 writing Z=81.
+
+\subsection{Ownership final state}
+\begin{tabular}{l c c}
+\toprule
+Location & X & Z \\
+\midrule
+Global Memory & 35 & 80 \\
+P1 & INV (35) & RW (81) \\
+P2 & INV & - \\
+P3 & RW (15) & - \\
+\bottomrule
+\end{tabular}
+
+Final metrics: 0 reported read hits, 5 read misses, 2 write hits,
+1 write miss, 3 invalidations, 1 write-back.
+
+\section{Bonus Verification}
+\subsection{Partial Write-Through}
+P1 reads X, P2 reads X, and P1 writes X=9. Both caches remain valid and become
+9. Memory is 9. The bus receives one update broadcast.
+
+\subsection{Write-Back Update}
+P1 reads X, writes X=8, then replaces X. P1 is \texttt{DIRTY}, the replacement
+writes X=8 back to memory, and P1 has no remaining block.
+
+\section{Testing}
+Run the complete suite with:
+\begin{lstlisting}
+python -m unittest discover -s tests -v
+\end{lstlisting}
+The suite includes benchmark Test Cases 1 and 2, parser validation,
+replacement write-back behavior, and both bonus protocols.
+
+\section{Conclusion}
+The simulator provides protocol-specific state transitions, dynamic trace
+columns, final-system summaries, and execution metrics. It is suitable for
+checking both textbook traces and custom 1--3 processor/variable streams.
+\end{document}
