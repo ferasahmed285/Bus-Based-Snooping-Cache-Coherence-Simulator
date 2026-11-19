@@ -1,14 +1,14 @@
 Operation Trace
-| Serial | Event                   | Memory ($X$) | $P$ Val ($X$) | $P$ State ($X$) | $Q$ Val ($X$) | $Q$ State ($X$) |
-| ------ | ----------------------- | ------------ | ------------- | --------------- | ------------- | --------------- |
-| 0      | Initial State           | 5            |               |                 |               |                 |
-| 1      | P reads X (Read-Miss)   | 5            | 5             | VALID           |               |                 |
-| 2      | Q reads X (Read-Miss)   | 5            | 5             | VALID           | 5             | VALID           |
-| 3      | Q updates X=10 (W-Hit)  | 10           | 5             | INV             | 10            | VALID           |
-| 4      | Q reads X (Read-Hit)    | 10           | 5             | INV             | 10            | VALID           |
-| 5      | Q updates X=15 (W-Hit)  | 15           | 5             | INV             | 15            | VALID           |
-| 6      | P updates X=20 (W-Miss) | 20           | 20            | VALID           | 15            | INV             |
-| 7      | Q reads X (Read-Miss)   | 20           | 20            | VALID           | 20            | VALID           |
+| Serial | Event                       | Memory ($X$) | $P$ Val ($X$) | $P$ State ($X$) | $Q$ Val ($X$) | $Q$ State ($X$) |
+| ------ | --------------------------- | ------------ | ------------- | --------------- | ------------- | --------------- |
+| 0      | Initial State               | 5            |               |                 |               |                 |
+| 1      | P reads X (Read-Miss)       | 5            | 5             | VALID           |               |                 |
+| 2      | Q reads X (Read-Miss)       | 5            | 5             | VALID           | 5             | VALID           |
+| 3      | Q updates X=10 (Write-Hit)  | 10           | 5             | INV             | 10            | VALID           |
+| 4      | Q reads X (Read-Hit)        | 10           | 5             | INV             | 10            | VALID           |
+| 5      | Q updates X=15 (Write-Hit)  | 15           | 5             | INV             | 15            | VALID           |
+| 6      | P updates X=20 (Write-Miss) | 20           | 20            | VALID           | 15            | INV             |
+| 7      | Q reads X (Read-Miss)       | 20           | 20            | VALID           | 20            | VALID           |
 
 Final State
 | Processor/Memory | X          |

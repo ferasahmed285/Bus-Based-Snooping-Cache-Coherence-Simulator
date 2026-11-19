@@ -48,6 +48,9 @@ class BenchmarkTestCase1(unittest.TestCase):
     def test_ownership_benchmark(self):
         simulator = self.run_protocol("WRITE_INVALIDATE_WRITE_BACK")
         stats = simulator.bus.stats
+        events = [row["event"] for row in simulator.trace]
+        self.assertIn("Q updates X=10 (Write-Hit)", events)
+        self.assertIn("P updates X=20 (Write-Miss)", events)
         self.assertEqual(simulator.memory.read("X"), 20)
         self.assertEqual(simulator.caches["P"].block("X").state, "RO")
         self.assertEqual(simulator.caches["Q"].block("X").state, "RO")

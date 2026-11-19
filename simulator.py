@@ -378,7 +378,7 @@ class CoherenceSimulator:
                             other_block.value = value
                             other_block.state = "VALID"
                 self.bus.stats.update_broadcasts += 1
-        qualifier = "W-Hit" if hit else "W-Miss"
+        qualifier = "Write-Hit" if hit else "Write-Miss"
         return "{} updates {}={} ({})".format(processor, variable, value, qualifier)
 
     def _replace(self, processor: str, variable: str) -> str:
